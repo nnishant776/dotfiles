@@ -105,9 +105,6 @@ enabled = [ "noctalia/screen_recorder", "noctalia/notes" ]
     open_near_click = true
     placement = "attached"
 
-    [plugins.sources]
-    local_dev = "/home/admin/.config/noctalia/plugins/"
-
     [[plugins.source]]
     kind = "git"
     location = "https://github.com/noctalia-dev/official-plugins"
@@ -161,12 +158,6 @@ wallpaper_scheme = "m3-content"
     [theme.templates]
     builtin_ids = [ "alacritty", "cava", "gtk3", "hyprland", "kcolorscheme", "kitty", "qt" ]
     community_ids = [ "fuzzel", "rofi", "hyprtoolkit" ]
-
-[wallpaper.default]
-path = "/nix/store/kvadz33jn0b7craggkl7z0bd4bsa6rfc-noctalia-5.0.0/share/noctalia/assets/noctalia-wallpaper.png"
-
-[wallpaper.last]
-path = "/nix/store/kvadz33jn0b7craggkl7z0bd4bsa6rfc-noctalia-5.0.0/share/noctalia/assets/noctalia-wallpaper.png"
 
 [widget.battery]
 show_label = false
