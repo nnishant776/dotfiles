@@ -1,0 +1,6 @@
+version: 1
+host: ideapad330s-hdj5
+created: 2026-12-09T18:55:59Z
+age_recipient: age19zsq58y0p4wsr8ppmefkqpq2mf3g8j6cx2uc0mdl3hah5dhq9ylssc0js9
+secrets_deploy_pubkey: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINSLPune6G3A5J6yf6Tjc32uaO9z56KN2f3yfM3Q9/dR fleet-secrets@ideapad330s-hdj5
+config_deploy_pubkey: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHa7fi8ANkqL+NSNLSRWGX0CwAXYDyzMAx20edrmSenK fleet-config@ideapad330s-hdj5
