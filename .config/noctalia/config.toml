@@ -98,12 +98,12 @@ filter_order = []
 background_opacity = 1.0
 offset_y = 40
 
+[plugin_settings."local-plugins/monitor-layout"]
+monitor_dropdown_open_near_click = true
+monitor_dropdown_placement = "attached"
+
 [plugins]
 enabled = [ "noctalia/screen_recorder", "noctalia/notes" ]
-
-    [plugins.settings."local-plugins/monitor-layout:monitor_dropdown"]
-    open_near_click = true
-    placement = "attached"
 
     [[plugins.source]]
     kind = "git"
