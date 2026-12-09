@@ -28,10 +28,11 @@ in
     "org/gnome/desktop/interface".font-name = "NotoSans Nerd Font 12";
   };
 
-  # Alacritty themes for the Hyprland config's palettes (ui.color.terminals), used when the shell
+  # Terminal themes for the Hyprland config's palettes (ui.color.terminals), used when the shell
   # supplies no terminal theme of its own
-  xdg.dataFile."alacritty/themes" = lib.mkIf hyprlandEnabled {
-    source = "${pkgs.alacritty-theme}/share/alacritty-theme";
+  xdg.dataFile = lib.mkIf hyprlandEnabled {
+    "alacritty/themes".source = "${pkgs.alacritty-theme}/share/alacritty-theme";
+    "kitty/themes".source = "${pkgs.kitty-themes}/share/kitty-themes/themes";
   };
 
   services.ssh-agent.enable = true;
