@@ -159,7 +159,7 @@ source = "community"
 wallpaper_scheme = "m3-content"
 
     [theme.templates]
-    builtin_ids = [ "alacritty", "cava", "gtk3", "hyprland", "kcolorscheme", "qt" ]
+    builtin_ids = [ "alacritty", "cava", "gtk3", "hyprland", "kcolorscheme", "kitty", "qt" ]
     community_ids = [ "fuzzel", "rofi", "hyprtoolkit" ]
 
 [wallpaper.default]
