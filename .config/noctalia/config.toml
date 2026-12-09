@@ -151,8 +151,8 @@ network_poll_seconds = 5
 [theme]
 builtin = "Nord"
 community_palette = "Catppuccin Mocha Blue"
-mode = "dark"
-source = "community"
+mode = "auto"
+source = "builtin"
 wallpaper_scheme = "m3-content"
 
     [theme.templates]
