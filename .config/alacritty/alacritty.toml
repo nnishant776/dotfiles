@@ -1,6 +1,7 @@
 [general]
 # Written by the Hyprland config (ui.color.terminals): the shell's theme, or the palette's for the
-# current dark/light scheme. Skipped where it doesn't exist.
+# current dark/light scheme. Skipped where it doesn't exist. Noctalia's theme (noctalia.toml)
+# comes through it too: naming it here stops Noctalia adding its own import to this file.
 import = [
     "~/.config/alacritty/theme.toml"
 ]

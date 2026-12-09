@@ -7,6 +7,7 @@ let
   hyprland = desktop.environments.hyprland or { };
   desktopEnabled = desktop.enable or false;
   hyprlandEnabled = desktopEnabled && (hyprland.enable or false);
+  shell = hyprland.shell or "none";
 in
 {
   home.packages = with pkgs; [
@@ -45,7 +46,13 @@ in
     extraConfig = ''
       -- The shell this host's flake sets up (conf.desktop.environments.hyprland.shell); the
       -- Hyprland config's default for ui.customShells.variant, which runtime.lua can override
-      HYPR_SHELL = "${hyprland.shell or "none"}"
+      HYPR_SHELL = "${shell}"
+    '' + lib.optionalString (shell == "noctalia") ''
+
+      -- Noctalia's colors, require("noctalia"), are loaded by customisations/noctalia, per
+      -- ui.customShells.control. Naming them here stops Noctalia's hyprland template appending
+      -- that line to this file, which Home Manager generates read-only.
+    '' + ''
 
       -- GSettings schemas, so GTK apps can read the theme and color scheme from dconf. Added
       -- only once: every config reload runs this again, in the environment it changed.
