@@ -1,10 +1,10 @@
 ;;; lisp/agent-shell/settings.el -*- lexical-binding: t; -*-
 
 (setq agent-shell-busy-indicator-frames
-      (lambda () (if (agent-shell-session-id) "(busy)" "(connecting)")))
+      (lambda () (if (agent-shell-session-id) "⧖" "☍")))
 
-;; (setq agent-shell-prompt-busy-frames
-;;       (lambda () (if (agent-shell-session-id) "(busy)" "(connecting)")))
+(setq agent-shell-prompt-busy-frames
+      (lambda () (if (agent-shell-session-id) "⧖" "☍")))
 
 (after! agent-shell
   ;; ----------------- Agent specific configurations ------------------
