@@ -601,5 +601,9 @@
   "barInsetPaddingSyncAll": true,
   "configVersion": 42,
   "springBounce": 0,
-  "reduceMotion": false
+  "reduceMotion": false,
+  "animationDuration": 250,
+  "syncComponentAnimationSpeeds": false,
+  "popoutAnimationDuration": 150,
+  "modalAnimationDuration": 150
 }
