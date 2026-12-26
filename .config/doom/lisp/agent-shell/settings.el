@@ -20,4 +20,10 @@
 
   ;; ------------------ Antigravity ------------------
   (setq agent-shell-antigravity-authentication
-        (agent-shell-antigravity-make-authentication :login t)))
+        (agent-shell-antigravity-make-authentication :login t))
+
+  (with-eval-after-load 'agent-shell-viewport
+    (define-derived-mode agent-shell-viewport-edit-mode markdown-mode "agent Shell Viewport (Edit)"
+    "Major mode for composing agent-shell prompts."
+    :interactive nil))
+  )

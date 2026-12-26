@@ -21,6 +21,8 @@ in
     sops
     age
     gh
+    yubikey-manager
+    yubioath-flutter
   ];
 
   # One UI font for GTK3, GTK4 and libadwaita apps (and Chromium's GTK UI), which all read it

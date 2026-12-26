@@ -77,3 +77,8 @@
 ;; Not declared: go-ts-mode and yaml-ts-mode are built into Emacs 30, and
 ;; Doom's modules already provide nix-mode, yaml-mode, go-mode and
 ;; typescript-mode.
+
+(package! grip-mode)  ; Forces preview into an embedded xwidget buffer
+
+(setq grip-preview-use-webkit t)
+(setq grip-command 'go-grip)
