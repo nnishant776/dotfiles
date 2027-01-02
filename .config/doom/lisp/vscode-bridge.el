@@ -1,4 +1,6 @@
 ;;; lisp/vscode-bridge.el -*- lexical-binding: t; -*-
+
+(require 'face-remap)
 ;;
 ;; Bridges VSCode settings into buffer-local Emacs configuration.
 ;;
@@ -7,9 +9,10 @@
 ;;   0. This config's defaults ('+vscode--defaults')
 ;;   1. global settings.json
 ;;   2. the project's *.code-workspace "settings"
-;;   3. [lang] blocks from global settings.json
-;;   4. [lang] blocks from the workspace
-;;   5. `+vscode-mode-overrides' for the launch mode (see init.el)
+;;   3. This config's per-language defaults ('+vscode-language-defaults')
+;;   4. [lang] blocks from global settings.json
+;;   5. [lang] blocks from the workspace
+;;   6. `+vscode-mode-overrides' for the launch mode (see init.el)
 ;; As in VSCode, language-specific settings override non-language ones even
 ;; from a broader scope. The result is applied as buffer-local state, re-applied
 ;; on every major-mode change, and refreshed when a settings file is saved.
@@ -57,6 +60,12 @@ terminals, help and dired buffers.")
 Minimal mode keeps editing settings (tab width, trimming, ...) but drops the
 visual ones.")
 
+(defvar +vscode-language-defaults
+  '(("go" (editor.inlayHints.enabled . "on")))
+  "Language-specific VSCode settings for this config, as (LANG . SETTINGS).
+They override flat settings (like a global inlay hints \"off\"), but yield
+to explicit [lang] blocks in settings.json or a *.code-workspace file.")
+
 ;;
 ;;; State
 
@@ -71,6 +80,12 @@ visual ones.")
 
 (defvar-local +vscode--occurrences-highlight nil
   "`:on' or `:off' when VSCode settings decide LSP symbol highlighting, else nil.")
+
+(defvar-local +vscode--inlay-hints nil
+  "`:on' or `:off' when VSCode settings decide LSP inlay hints, else nil.")
+
+(defvar-local +vscode--inlay-hint-size-remap nil
+  "Face remap cookie for `editor.inlayHints.fontSize' in this buffer.")
 
 (defvar-local +vscode--own-show-paren-function 'unset
   "The buffer's `show-paren-data-function' before `editor.matchBrackets' set it.
@@ -167,11 +182,20 @@ They apply wherever no settings file decides otherwise, so a node's indent
 step follows `tab-width' (see lisp/defaults.el) instead of the node's default."
   `((editor.tabSize . ,(default-value 'tab-width))))
 
+(defun +vscode--language-defaults ()
+  "Return `+vscode-language-defaults' entries matching the current buffer."
+  (let (result)
+    (pcase-dolist (`(,lang . ,block) +vscode-language-defaults)
+      (when (+vscode--language-p lang)
+        (setq result (append result block))))
+    result))
+
 (defun +vscode--resolve (global workspace)
   "Resolve GLOBAL and WORKSPACE settings for the current buffer."
   (+vscode--merge (+vscode--defaults)
                   (+vscode--flat-settings global)
                   (+vscode--flat-settings workspace)
+                  (+vscode--language-defaults)
                   (+vscode--language-settings global)
                   (+vscode--language-settings workspace)
                   +vscode-mode-overrides))
@@ -236,6 +260,21 @@ innermost enclosing pair, as VSCode's \"editor.matchBrackets\": \"always\" does.
                   (close (ignore-errors (scan-lists open 1 0))))
         (list open (1+ open) (1- close) close nil))))
 
+(defun +vscode--sync-eglot-capabilities ()
+  "Set buffer-local `eglot-ignored-server-capabilities' from VSCode settings.
+Eglot checks this list on every request, so a buffer-local copy of the
+global value is enough."
+  (when (or +vscode--occurrences-highlight +vscode--inlay-hints)
+    (let ((ignored (copy-sequence
+                    (default-value 'eglot-ignored-server-capabilities))))
+      (when (and (eq +vscode--occurrences-highlight :off)
+                 (not (memq :documentHighlightProvider ignored)))
+        (push :documentHighlightProvider ignored))
+      (when (and (eq +vscode--inlay-hints :off)
+                 (not (memq :inlayHintProvider ignored)))
+        (push :inlayHintProvider ignored))
+      (setq-local eglot-ignored-server-capabilities ignored))))
+
 (defun +vscode--sync-occurrences-highlight ()
   "Make eglot's symbol highlighting match `+vscode--occurrences-highlight'.
 Runs from `eglot-managed-mode-hook', since eglot usually connects after the
@@ -243,18 +282,41 @@ settings are applied."
   (when (and +vscode--occurrences-highlight
              (fboundp 'eglot-managed-p)
              (eglot-managed-p))
-    ;; eglot checks this list on every request, so a buffer-local copy of the
-    ;; global value is enough.
-    (let ((ignored (remq :documentHighlightProvider
-                         (default-value 'eglot-ignored-server-capabilities))))
-      (setq-local eglot-ignored-server-capabilities
-                  (if (eq +vscode--occurrences-highlight :off)
-                      (cons :documentHighlightProvider ignored)
-                    ignored)))
+    (+vscode--sync-eglot-capabilities)
     (when (eq +vscode--occurrences-highlight :off)
       (dolist (ov (bound-and-true-p eglot--highlights))
         (when (eq (overlay-buffer ov) (current-buffer))
           (delete-overlay ov))))))
+
+(defun +vscode--sync-inlay-hints ()
+  "Make eglot's inlay hints match `+vscode--inlay-hints'.
+Runs from `eglot-managed-mode-hook' and when the setting is applied, since
+eglot enables `eglot-inlay-hints-mode' before that hook runs."
+  (+vscode--sync-eglot-capabilities)
+  (when (and +vscode--inlay-hints
+             (fboundp 'eglot-managed-p)
+             (eglot-managed-p)
+             (fboundp 'eglot-inlay-hints-mode))
+    (if (eq +vscode--inlay-hints :on)
+        (unless (bound-and-true-p eglot-inlay-hints-mode)
+          (eglot-inlay-hints-mode +1)
+          (jit-lock-refontify))
+      (eglot-inlay-hints-mode -1))))
+
+(defun +vscode--sync-inlay-hint-size ()
+  "Remap Eglot's inlay hint face height to `editor.inlayHints.fontSize'."
+  (when +vscode--inlay-hint-size-remap
+    (face-remap-remove-relative +vscode--inlay-hint-size-remap)
+    (setq +vscode--inlay-hint-size-remap nil))
+  (let ((size (alist-get 'editor.inlayHints.fontSize +vscode--settings)))
+    (when (and (natnump size) (> size 0) (facep 'eglot-inlay-hint-face))
+      (let* ((base (or (alist-get 'editor.fontSize +vscode--settings)
+                       (let ((height (face-attribute 'default :height nil t)))
+                         (if (floatp height) 13.0 (/ (float height) 10.0)))))
+             (scale (if (> base 0) (/ (float size) base) 1.0)))
+        (setq +vscode--inlay-hint-size-remap
+              (face-remap-add-relative 'eglot-inlay-hint-face
+                                       `(:height ,scale)))))))
 
 (defvar editorconfig-lisp-use-default-indent)
 
@@ -382,7 +444,17 @@ MODE-indent-offset name tree-sitter modes such as `nix-ts-mode' use."
     ("editor.occurrencesHighlight"
      (setq +vscode--occurrences-highlight
            (if (and (+vscode--truthy val) (not (equal val "off"))) :on :off))
-     (+vscode--sync-occurrences-highlight))
+      (+vscode--sync-occurrences-highlight))
+
+    ("editor.inlayHints.enabled"
+     (setq +vscode--inlay-hints
+           (if (and (+vscode--truthy val)
+                    (not (member val '("off" "offUnlessPressed"))))
+               :on :off))
+     (+vscode--sync-inlay-hints))
+
+    ("editor.inlayHints.fontSize"
+     (+vscode--sync-inlay-hint-size))
 
     ("editor.wordWrapColumn"
      (when (natnump val)
@@ -446,3 +518,5 @@ Settings removed from a file are not undone; use \\[normal-mode] for that."
 (add-hook 'after-save-hook #'+vscode-settings-saved-h)
 (add-hook '+indent-guides-inhibit-functions #'+vscode-inhibit-indent-guides-p)
 (add-hook 'eglot-managed-mode-hook #'+vscode--sync-occurrences-highlight)
+(add-hook 'eglot-managed-mode-hook #'+vscode--sync-inlay-hints)
+(add-hook 'eglot-managed-mode-hook #'+vscode--sync-inlay-hint-size)

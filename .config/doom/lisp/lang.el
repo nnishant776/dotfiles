@@ -39,6 +39,8 @@
   (add-to-list 'eglot-ignored-server-capabilities :documentHighlightProvider)
   (add-to-list 'eglot-ignored-server-capabilities :semanticTokensProvider)
   (add-to-list 'eglot-ignored-server-capabilities :hoverProvider)
+  (custom-set-faces!
+    '(eglot-inlay-hint-face :height 1.0 :inherit shadow))
   )
 
 ;; Nix: eglot runs nil, which formats with nixfmt ("-" reads standard input).
